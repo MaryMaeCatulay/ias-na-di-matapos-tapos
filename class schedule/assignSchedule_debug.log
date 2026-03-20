@@ -1,0 +1,241 @@
+Received: section_id=41, day=Thursday, time_start=07:00, time_end=08:00, subject_name=CCS1102 / CC102 – Computer Programming 1, room_number=RM 301, faculty_name=Mr. Aldrine De Guzman
+Update result: success
+Verification: Array
+(
+    [section_id] => 41
+    [section_code] => BSIT 1121
+    [schedule_day] => Thursday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 5
+    [subject_name] => CCS1102 / CC102 – Computer Programming 1
+    [room_number] => RM 301
+    [faculty_name] => 
+)
+
+Verification failed: schedule values not persisted
+Received: section_id=40, day=Wednesday, time_start=07:00, time_end=08:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Mr. Andrew Dela Cruz
+Update result: success
+Verification: Array
+(
+    [section_id] => 40
+    [section_code] => BSIT 1120
+    [schedule_day] => Wednesday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 1
+    [subject_name] => GE1 – Understanding the Self | GE2 – Readings in Philippine History | GE4 – Mathematics in the Modern World
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=45, day=Thursday, time_start=07:00, time_end=08:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=
+Update result: success
+Verification: Array
+(
+    [section_id] => 45
+    [section_code] => BSIT 1120
+    [schedule_day] => Thursday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 
+    [subject_name] => GE1 – Understanding the Self | GE2 – Readings in Philippine History
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=81, day=Wednesday, time_start=09:00, time_end=10:00, subject_name=NSTP1 – National Service Training Program 1, room_number=, faculty_name=Ms. Daniella Agus
+Update result: success
+Verification: Array
+(
+    [section_id] => 81
+    [section_code] => BSIT 1121
+    [schedule_day] => Wednesday
+    [time_start] => 09:00:00
+    [time_end] => 10:00:00
+    [faculty_id] => 3
+    [subject_name] => NSTP1 – National Service Training Program 1
+    [room_number] => 
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=81, day=Wednesday, time_start=12:00, time_end=13:00, subject_name=NSTP1 – National Service Training Program 1, room_number=RM 205, faculty_name=Ms. Trixie Ibanez
+Update result: success
+Verification: Array
+(
+    [section_id] => 81
+    [section_code] => BSIT 1121
+    [schedule_day] => Wednesday
+    [time_start] => 12:00:00
+    [time_end] => 13:00:00
+    [faculty_id] => 9
+    [subject_name] => NSTP1 – National Service Training Program 1
+    [room_number] => RM 205
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=95, day=Thursday, time_start=08:00, time_end=09:00, subject_name=GE2 – Readings in Philippine History, room_number=RM 203, faculty_name=Mr. Andy Dela Cruz
+Update result: success
+Verification: Array
+(
+    [section_id] => 95
+    [section_code] => BSIT 1120
+    [schedule_day] => Thursday
+    [time_start] => 08:00:00
+    [time_end] => 09:00:00
+    [faculty_id] => 12
+    [subject_name] => GE1 – Understanding the Self | GE2 – Readings in Philippine History
+    [room_number] => RM 203
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=95, day=Thursday, time_start=08:00, time_end=09:00, subject_name=GE1 – Understanding the Self, room_number=RM 203, faculty_name=Mr. Andy Dela Cruz
+Update result: success
+Verification: Array
+(
+    [section_id] => 95
+    [section_code] => BSIT 1120
+    [schedule_day] => Thursday
+    [time_start] => 08:00:00
+    [time_end] => 09:00:00
+    [faculty_id] => 12
+    [subject_name] => GE1 – Understanding the Self | GE2 – Readings in Philippine History
+    [room_number] => RM 203
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=96, day=Wednesday, time_start=09:00, time_end=10:00, subject_name=GE3 – The Contemporary World, room_number=RM 203, faculty_name=Mr. Andrew Dela Cruz
+Update result: success
+Verification: Array
+(
+    [section_id] => 96
+    [section_code] => BSIT 1120
+    [schedule_day] => Wednesday
+    [time_start] => 09:00:00
+    [time_end] => 10:00:00
+    [faculty_id] => 1
+    [subject_name] => GE3 – The Contemporary World | GE2 – Readings in Philippine History
+    [room_number] => RM 203
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=100, day=Tuesday, time_start=08:00, time_end=09:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=
+Update result: success
+Verification: Array
+(
+    [section_id] => 100
+    [section_code] => BSIT 1121
+    [schedule_day] => Tuesday
+    [time_start] => 08:00:00
+    [time_end] => 09:00:00
+    [faculty_id] => 1
+    [subject_name] => GE1 – Understanding the Self | KOMFIL – Contextualized Communication in Filipino
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=100, day=Tuesday, time_start=08:00, time_end=09:00, subject_name=KOMFIL – Contextualized Communication in Filipino, room_number=RM 202, faculty_name=
+Update result: success
+Verification: Array
+(
+    [section_id] => 100
+    [section_code] => BSIT 1121
+    [schedule_day] => Tuesday
+    [time_start] => 08:00:00
+    [time_end] => 09:00:00
+    [faculty_id] => 1
+    [subject_name] => GE1 – Understanding the Self | KOMFIL – Contextualized Communication in Filipino
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=100, day=Wednesday, time_start=07:00, time_end=08:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Ms. Daniella Agus
+Update result: success
+Verification: Array
+(
+    [section_id] => 100
+    [section_code] => BSIT 1121
+    [schedule_day] => Wednesday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 3
+    [subject_name] => GE1 – Understanding the Self | KOMFIL – Contextualized Communication in Filipino
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=100, day=Wednesday, time_start=07:00, time_end=08:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Ms. Daniella Agus
+Update result: success
+Verification: Array
+(
+    [section_id] => 100
+    [section_code] => BSIT 1121
+    [schedule_day] => Wednesday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 3
+    [subject_name] => GE1 – Understanding the Self | KOMFIL – Contextualized Communication in Filipino
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=126, day=Tuesday, time_start=07:00, time_end=08:00, subject_name=GE2 – Readings in Philippine History, room_number=RM 202, faculty_name=Mr. Aldrine De Guzman
+Update result: success
+Verification: Array
+(
+    [section_id] => 126
+    [section_code] => BSIT 1120@@3
+    [schedule_day] => Tuesday
+    [time_start] => 07:00:00
+    [time_end] => 08:00:00
+    [faculty_id] => 5
+    [subject_name] => GE2 – Readings in Philippine History
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=125, day=Tuesday, time_start=07:00, time_end=08:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Mr. Andrew Dela Cruz
+Received: section_id=100, day=Thursday, time_start=09:00:00, time_end=10:00:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Mr. Jaylord Casin
+Received: section_id=125, day=Thursday, time_start=09:00:00, time_end=10:00:00, subject_name=GE1 – Understanding the Self, room_number=RM 202, faculty_name=Mr. Andrew Dela Cruz
+Verification: Array
+(
+    [section_id] => 127
+    [section_code] => BSIT 1120@@37@@T090000100000
+    [schedule_day] => Thursday
+    [time_start] => 09:00:00
+    [time_end] => 10:00:00
+    [faculty_id] => 1
+    [subject_name] => GE1 – Understanding the Self
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=124, day=Tuesday, time_start=10:00, time_end=11:00, subject_name=GE3 – The Contemporary World, room_number=RM 202, faculty_name=
+Verification: Array
+(
+    [section_id] => 128
+    [section_code] => BSIT 1120@@36@@T10001100
+    [schedule_day] => Tuesday
+    [time_start] => 10:00:00
+    [time_end] => 11:00:00
+    [faculty_id] => 
+    [subject_name] => GE3 – The Contemporary World
+    [room_number] => RM 202
+    [faculty_name] => 
+)
+
+Verification passed: schedule values persisted
+Received: section_id=128, day=Tuesday, time_start=07:00, time_end=08:00, subject_name=GE3 – The Contemporary World, room_number=RM 202, faculty_name=Ms. Daniella Agus

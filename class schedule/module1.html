@@ -1,0 +1,1039 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Section Creation — SchedPro</title>
+    <link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+    <style>
+    :root{--c1:#4a148c;--c2:#6a1b9a;--bg:#f4f6f9;--card:#fff;--border:#e8e8e8}
+    #sec_subject option{white-space:pre-line}
+    .status-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.75rem;font-weight:700}
+    .status-pill.active{background:#e8f7ee;color:#1f7a43}
+    .status-pill.full{background:#fdecec;color:#b42318}
+    .section-form-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+    .section-action-btn{min-width:120px;height:42px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+    </style>
+    <link rel="stylesheet" href="assets/custom.css">
+    </head>
+    <body>
+
+    <!-- PAGE HEADER -->
+    <div class="page-hd">
+    <div>
+        <h3>Section Creation &amp; Assignment</h3>
+        <p>Create and manage class sections, subjects, and categories.</p>
+    </div>
+    </div>
+
+    <!-- FORM CARD -->
+    <div class="uk-card uk-card-default" style="margin-bottom:20px">
+    <div class="uk-card-header uk-flex uk-flex-between uk-flex-middle">
+        <h5>New Section</h5>
+    </div>
+    <div class="uk-card-body">
+        <form class="uk-grid-small" uk-grid id="sectionForm">
+        <div class="uk-width-1-3@m">
+            <label class="uk-form-label">Course</label>
+            <select class="uk-select" id="sec_program">
+            <option value="BSIT">BSIT</option>
+            <option value="BSHM">BSHM</option>
+            </select>
+        </div>
+        <div class="uk-width-1-3@m">
+            <label class="uk-form-label">Year Level</label>
+            <select class="uk-select" id="sec_year">
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year">3rd Year</option>
+            <option value="4th Year">4th Year</option>
+            </select>
+        </div>
+        <div class="uk-width-1-3@m">
+            <label class="uk-form-label">Section</label>
+            <div id="sectionDebugLog" style="font-size:.75rem;color:#dc2626;margin-bottom:2px"></div>
+            <select class="uk-select" id="sec_section">
+            <option value="">-- Select Section --</option>
+            </select>
+        </div>
+        <div class="uk-width-1-2@m">
+            <label class="uk-form-label">Subject</label>
+            <div id="subjectsContainer">
+            <select class="uk-select subject-select" id="sec_subject_1">
+                <option value="">-- Select Subject --</option>
+            </select>
+            </div>
+        </div>
+        <div class="uk-width-auto">
+            <label class="uk-form-label">Category</label>
+            <select class="uk-select" id="sec_category" style="max-width:200px;">
+            <option value="">-- Select Category --</option>
+            <option value="1st Sem">1st Sem</option>
+            <option value="2nd Sem">2nd Sem</option>
+            </select>
+        </div>
+        <div class="uk-width-auto">
+            <label class="uk-form-label">School Year</label>
+            <select class="uk-select" id="sec_syear" style="max-width:200px;">
+              <option value="">-- Select School Year --</option>
+            </select>
+        </div>
+        <div class="uk-width-1-1 uk-margin-small-top">
+            <div class="section-form-actions">
+                <button type="button" class="uk-button uk-button-primary section-action-btn" onclick="saveSection()">
+                <span uk-icon="icon:check;ratio:.85"></span> SAVE
+                </button>
+                <button type="button" class="uk-button uk-button-default section-action-btn" onclick="goToRoomAssignment()">
+                <span uk-icon="icon:arrow-right;ratio:.85"></span> NEXT
+                </button>
+            </div>
+        </div>
+        </form>
+    </div>
+    </div>
+
+    <!-- EXISTING SECTIONS -->
+    <div class="uk-card uk-card-default">
+    <div class="uk-card-header uk-flex uk-flex-between uk-flex-middle">
+        <h5>Existing Sections</h5>
+    </div>
+    <div class="uk-card-body np">
+        <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+        <thead>
+            <tr>
+            <th>Course</th>
+            <th>Section</th>
+            <th>Year</th>
+            <th>Subject</th>
+            <th>Category</th>
+            <th>School Year</th>
+            </tr>
+        </thead>
+        <tbody id="existingSectionsBody">
+            <tr><td colspan="6" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+        </tbody>
+        </table>
+    </div>
+    </div>
+
+    <!-- SECTION SLOT MONITORING -->
+    <div class="uk-card uk-card-default" style="margin-top:20px">
+    <div class="uk-card-header uk-flex uk-flex-between uk-flex-middle">
+        <h5>Section Slot Monitoring</h5>
+    </div>
+    <div class="uk-card-body np">
+        <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+        <thead>
+            <tr>
+            <th>Course</th>
+            <th>Section</th>
+            <th>Category</th>
+            <th>School Year</th>
+            <th>Max Slots</th>
+            <th>Enrolled Count</th>
+            <th>Available Slots</th>
+            <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="sectionCapacityBody">
+            <tr><td colspan="8" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+        </tbody>
+        </table>
+    </div>
+    </div>
+
+    <script src="assets/uikit/js/uikit.min.js"></script>
+        <script src="assets/app-offline.js"></script>
+        <script>
+            const API_URL = 'api_section.php';
+            
+            // --- section codes by program and year -----------------------------
+            // these lists match the ones you specified in your last message.
+            const sectionCodes = {
+                BSIT: {
+                    '1st Year': ['BSIT 1120','BSIT 1121','BSIT 1122','BSIT 1123','BSIT 1124'],
+                    '2nd Year': ['BSIT 2120','BSIT 2121','BSIT 2122','BSIT 2123','BSIT 2124'],
+                    '3rd Year': ['BSIT 3120','BSIT 3121','BSIT 3122','BSIT 3123','BSIT 3124'],
+                    '4th Year': ['BSIT 4120','BSIT 4121','BSIT 4122','BSIT 4123','BSIT 4124']
+                },
+                BSHM: {
+                    '1st Year': ['BSHM 1220','BSHM 1221','BSHM 1222','BSHM 1223','BSHM 1224'],
+                    '2nd Year': ['BSHM 2220','BSHM 2221','BSHM 2222','BSHM 2223','BSHM 2224'],
+                    '3rd Year': ['BSHM 3220','BSHM 3221','BSHM 3222','BSHM 3223','BSHM 3224'],
+                    '4th Year': ['BSHM 4220','BSHM 4221','BSHM 4222','BSHM 4223','BSHM 4224']
+                }
+            };
+            // codes that should never be presented to the user, even if they exist in the
+            // database. the list you provided earlier.
+            const excludedCodes = {
+                BSIT: ['BSIT 1201','BSIT 1202','BSIT 1303','BSIT 1401'],
+                BSHM: ['BSHM 2111','BSHM 2115','BSHM 2301']
+            };
+
+            // previously used yearRemovals logic is no longer required but kept for
+            // future customizations; updateSections will ignore it now.
+            const yearRemovals = {};
+
+            // helper used by updateSections when deciding if a code should be skipped
+            function isCodeExcluded(program, code, year) {
+                if (!code) return true;
+                const normalize = str => str.replace(/\s+/g,'').toUpperCase();
+                const normCode = normalize(code);
+                if (excludedCodes[program] && excludedCodes[program].some(c => normalize(c) === normCode)) return true;
+                if (year && yearRemovals[program] && yearRemovals[program][year] &&
+                    yearRemovals[program][year].some(c => normalize(c) === normCode)) return true;
+                return false;
+            }
+
+            // --- subject/category support --------------------------------------------------
+            // predefined subject lists by program and year (both semesters combined)
+            const subjectsData = {
+                BSIT: {
+                    "1st Year": {
+                        "1st Semester": [
+                            "GE1 – Understanding the Self",
+                            "GE2 – Readings in Philippine History",
+                            "GE3 – The Contemporary World",
+                            "GE4 – Mathematics in the Modern World",
+                            "CC101 – Introduction to Computing",
+                            "CCS1102 / CC102 – Computer Programming 1",
+                            "KOMFIL – Contextualized Communication in Filipino",
+                            "NSTP1 – National Service Training Program 1",
+                            "PE1 – Physical Fitness"
+                        ],
+                        "2nd Semester": [
+                            "GE5 – Purposive Communication",
+                            "GE6 – Art Appreciation",
+                            "GE7 – Science, Technology, and Society",
+                            "GE8 – Ethics",
+                            "MS101 – Discrete Mathematics",
+                            "CC103 – Computer Programming 2",
+                            "FILDIS – Filipino in Various Disciplines",
+                            "NSTP2 – National Service Training Program 2",
+                            "PE2 – Folk Dance and Rhythmic Activities"
+                        ]
+                    },
+                    "2nd Year": {
+                        "1st Semester": [
+                            "MS102 – Quantitative Methods with Modeling and Simulation",
+                            "CC104 – Data Structures and Algorithms",
+                            "HCI101 – Introduction to Human–Computer Interaction",
+                            "IPT101 – Integrative Programming and Technologies 1",
+                            "NET101 – Networking 1",
+                            "ITE1 – IT Elective 1 (Web Fundamentals)",
+                            "SOSLIT – Society and Literature",
+                            "PE3 – Individual and Dual Sports"
+                        ],
+                        "2nd Semester": [
+                            "GE9 – The Life and Works of Jose Rizal",
+                            "DM102 – Financial Management",
+                            "SIA101 – System Integration and Architecture 1",
+                            "CC105 – Information Management",
+                            "NET102 – Networking 2",
+                            "WEB101 – Web Development (Advanced Web / Platform)",
+                            "ITE2 – IT Elective 2 (Advanced Java or OOP)",
+                            "PE4 – Team Sports"
+                        ]
+                    },
+                    "3rd Year": {
+                        "1st Semester": [
+                            "ITELEC3 / ITE3 – IT Elective 3 (Research)",
+                            "PM101 – Project Management",
+                            "ITSP1B – Network Implementation and Support (Active Directory)",
+                            "IM101 – Fundamentals of Database Systems",
+                            "IAS101 – Information Assurance and Security 1",
+                            "CC106 – Application Development and Emerging Technologies"
+                        ],
+                        "2nd Semester": [
+                            "SA101 – System Administration and Maintenance",
+                            "ITSP2B – Network Implementation and Support II",
+                            "BPM101 – Business Process Management in IT",
+                            "TEC101 – Technopreneurship",
+                            "IAS102 – Information Assurance and Security 2",
+                            "SP101 – Social and Professional Issues"
+                        ]
+                    },
+                    "4th Year": {
+                        "1st Semester": [
+                            "Capstone Project 1",
+                            "IT Research Methods",
+                            "Social and Professional Issues in IT"
+                        ],
+                        "2nd Semester": [
+                            "Capstone Project 2",
+                            "Internship / Practicum (OJT – 486 hours)"
+                        ]
+                    }
+                },
+                BSHM: {
+                    "1st Year": {
+                        "1st Semester": [
+                            "Introduction to Hospitality Industry",
+                            "Food and Beverage Service Procedures",
+                            "Purposive Communication",
+                            "Mathematics in the Modern World",
+                            "Understanding the Self",
+                            "Physical Education 1",
+                            "National Service Training Program 1"
+                        ],
+                        "2nd Semester": [
+                            "Kitchen Essentials and Food Preparation",
+                            "Philippine Tourism, Geography, and Culture",
+                            "Readings in Philippine History",
+                            "Physical Education 2",
+                            "National Service Training Program 2"
+                        ]
+                    },
+                    "2nd Year": {
+                        "1st Semester": [
+                            "Front Office Operations",
+                            "Housekeeping Operations",
+                            "Food Safety and Sanitation",
+                            "Physical Education 3"
+                        ],
+                        "2nd Semester": [
+                            "Hospitality Law",
+                            "Cost Control and Pricing",
+                            "Customer Service Management",
+                            "Physical Education 4"
+                        ]
+                    },
+                    "3rd Year": {
+                        "1st Semester": [
+                            "Culinary Arts",
+                            "Beverage Management",
+                            "Events Management",
+                            "Hospitality Marketing",
+                            "Elective 1"
+                        ],
+                        "2nd Semester": [
+                            "Tourism Planning and Development",
+                            "Strategic Management in Hospitality",
+                            "Elective 2",
+                            "Technopreneurship"
+                        ]
+                    },
+                    "4th Year": {
+                        "1st Semester": [
+                            "Thesis / Research in Hospitality",
+                            "Professional Ethics in Hospitality"
+                        ],
+                        "2nd Semester": [
+                            "Internship / Practicum (OJT – 600 hours)"
+                        ]
+                    }
+                }
+            };
+
+            // semester lookup table for BSIT subjects (used only when subject names appear)
+            const bsitSemester = {
+                // 1st sem
+                "GE1 – Understanding the Self": "1st Sem",
+                "GE2 – Readings in Philippine History": "1st Sem",
+                "GE3 – The Contemporary World": "1st Sem",
+                "GE4 – Mathematics in the Modern World": "1st Sem",
+                "CC101 – Introduction to Computing": "1st Sem",
+                "CCS1102 / CC102 – Computer Programming 1": "1st Sem",
+                "KOMFIL – Contextualized Communication in Filipino": "1st Sem",
+                "NSTP1 – National Service Training Program 1": "1st Sem",
+                "PE1 – Physical Fitness": "1st Sem",
+                // 2nd sem (unused for first–year dropdown)
+                "GE5 – Purposive Communication": "2nd Sem",
+                "GE6 – Art Appreciation": "2nd Sem",
+                "GE7 – Science, Technology, and Society": "2nd Sem",
+                "GE8 – Ethics": "2nd Sem",
+                "MS101 – Discrete Mathematics": "2nd Sem",
+                "CC103 – Computer Programming 2": "2nd Sem",
+                "FILDIS – Filipino in Various Disciplines": "2nd Sem",
+                "NSTP2 – National Service Training Program 2": "2nd Sem",
+                "PE2 – Folk Dance and Rhythmic Activities": "2nd Sem"
+            };
+
+            function determineCategory(subject, program) {
+                if (!subject) return '';
+                if (program === 'BSIT') {
+                    return bsitSemester[subject] || '';
+                }
+
+                const yearSubjects = subjectsData[program] || {};
+                for (const yearKey of Object.keys(yearSubjects)) {
+                    const semesters = yearSubjects[yearKey] || {};
+                    if ((semesters['1st Semester'] || []).includes(subject)) return '1st Sem';
+                    if ((semesters['2nd Semester'] || []).includes(subject)) return '2nd Sem';
+                }
+
+                return '';
+            }
+
+            function syncCategoryFromSelectedSubject() {
+                const prog = document.getElementById('sec_program').value;
+                const catSel = document.getElementById('sec_category');
+                const primarySubject = document.querySelector('.subject-select');
+                if (!catSel || !primarySubject) return;
+
+                const selectedOption = primarySubject.selectedOptions && primarySubject.selectedOptions[0];
+                let category = '';
+                if (selectedOption && selectedOption.dataset && selectedOption.dataset.sem) {
+                    category = selectedOption.dataset.sem;
+                } else {
+                    category = determineCategory(primarySubject.value, prog);
+                }
+
+                if (category) {
+                    catSel.value = category;
+                    autoSelectSchoolYear();
+                }
+            }
+
+            function updateSubjects() {
+                const selects = document.querySelectorAll('.subject-select');
+                selects.forEach(sel => {
+                    if (!sel) return;
+                    sel.innerHTML = '<option value="">-- Select Subject --</option>';
+                });
+                const prog = document.getElementById('sec_program').value;
+                const yr = document.getElementById('sec_year').value;
+                // ... (rest of the function remains the same, but instead of sel, use selects[0] or loop through all)
+                // Actually, since all selects should have the same options, I'll populate them all with the same logic.
+
+                // For simplicity, I'll modify the function to populate all selects with the same options.
+                // The existing code has many if statements for different programs/years.
+                // I'll keep it similar but apply to all selects.
+
+                selects.forEach(sel => {
+                    // Copy the logic from the original updateSubjects, but apply to each sel
+                    // Since the code is long, I'll replace the sel references with the current sel in the loop.
+                    // But to avoid duplication, perhaps define a function to populate one select.
+
+                    populateSubjectSelect(sel, prog, yr);
+                });
+            }
+
+            function populateSubjectSelect(sel, prog, yr) {
+                // BSHM 3rd Year: show each subject as a single line (one subject per option) for both semesters
+                if (prog === 'BSHM' && yr === '3rd Year') {
+                    const sems = subjectsData.BSHM[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // Similar for other cases...
+                // BSIT 1st Year
+                if (prog === 'BSIT' && yr === '1st Year') {
+                    const sems = subjectsData.BSIT[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSIT 2nd Year
+                if (prog === 'BSIT' && yr === '2nd Year') {
+                    const sems = subjectsData.BSIT[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSHM 1st Year
+                if (prog === 'BSHM' && yr === '1st Year') {
+                    const sems = subjectsData.BSHM[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSHM 2nd Year
+                if (prog === 'BSHM' && yr === '2nd Year') {
+                    const sems = subjectsData.BSHM[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSHM 4th Year
+                if (prog === 'BSHM' && yr === '4th Year') {
+                    const sems = subjectsData.BSHM[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSIT 3rd Year
+                if (prog === 'BSIT' && yr === '3rd Year') {
+                    const sems = subjectsData.BSIT[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // BSIT 4th Year
+                if (prog === 'BSIT' && yr === '4th Year') {
+                    const sems = subjectsData.BSIT[yr];
+                    if (sems && sems['1st Semester']) {
+                        const g1 = document.createElement('optgroup');
+                        g1.label = '1st Semester';
+                        sems['1st Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '1st Sem';
+                            g1.appendChild(o);
+                        });
+                        sel.appendChild(g1);
+                    }
+                    if (sems && sems['2nd Semester']) {
+                        const g2 = document.createElement('optgroup');
+                        g2.label = '2nd Semester';
+                        sems['2nd Semester'].forEach(subj => {
+                            const o = document.createElement('option');
+                            o.value = subj;
+                            o.textContent = subj;
+                            o.title = subj;
+                            o.dataset.sem = '2nd Sem';
+                            g2.appendChild(o);
+                        });
+                        sel.appendChild(g2);
+                    }
+                    return;
+                }
+                // Default: flat list
+                if (subjectsData[prog] && subjectsData[prog][yr]) {
+                    let list = subjectsData[prog][yr];
+                    list.forEach(sub => {
+                        const o = document.createElement('option');
+                        o.value = sub;
+                        o.textContent = sub;
+                        sel.appendChild(o);
+                    });
+                }
+            }
+
+            function addSubjectField() {
+                const container = document.getElementById('subjectsContainer');
+                const newSelect = document.createElement('select');
+                newSelect.className = 'uk-select subject-select';
+                newSelect.id = 'sec_subject_' + (document.querySelectorAll('.subject-select').length + 1);
+                newSelect.innerHTML = '<option value="">-- Select Subject --</option>';
+                const prog = document.getElementById('sec_program').value;
+                const yr = document.getElementById('sec_year').value;
+                populateSubjectSelect(newSelect, prog, yr);
+                newSelect.addEventListener('change', syncCategoryFromSelectedSubject);
+                container.appendChild(newSelect);
+            }
+
+            // --- sectionData for BSIT 1st Year only ---
+            const sectionData = {
+                BSIT: {
+                    '1st Year': {
+                        '1st Semester': [
+                            "GE1 – Understanding the Self",
+                            "GE2 – Readings in Philippine History",
+                            "GE3 – The Contemporary World",
+                            "GE4 – Mathematics in the Modern World",
+                            "CC101 – Introduction to Computing",
+                            "CCS1102 / CC102 – Computer Programming 1",
+                            "KOMFIL – Contextualized Communication in Filipino",
+                            "NSTP1 – National Service Training Program 1",
+                            "PE1 – Physical Fitness"
+                        ],
+                        '2nd Semester': [
+                            "GE5 – Purposive Communication",
+                            "GE6 – Art Appreciation",
+                            "GE7 – Science, Technology, and Society",
+                            "GE8 – Ethics",
+                            "MS101 – Discrete Mathematics",
+                            "CC103 – Computer Programming 2",
+                            "FILDIS – Filipino in Various Disciplines",
+                            "NSTP2 – National Service Training Program 2",
+                            "PE2 – Folk Dance and Rhythmic Activities"
+                        ]
+                    }
+                }
+            };
+
+            // helper for school year dropdown -------------------------------------------------
+            function populateSchoolYearOptions() {
+                const sel = document.getElementById('sec_syear');
+                if (!sel) return;
+                sel.innerHTML = '<option value="">-- Select School Year --</option>';
+                // fixed list for the next two school years
+                const schoolYears = ['2026-2027', '2027-2028'];
+                schoolYears.forEach(sy => {
+                    const o = document.createElement('option');
+                    o.value = sy;
+                    o.textContent = sy;
+                    sel.appendChild(o);
+                });
+            }
+
+            function autoSelectSchoolYear() {
+                const cat = document.getElementById('sec_category').value;
+                const sel = document.getElementById('sec_syear');
+                if (!sel || !cat) return;
+                // choose corresponding index (1st option after placeholder is first year)
+                if (cat === '1st Sem') {
+                    sel.selectedIndex = 1;
+                } else if (cat === '2nd Sem') {
+                    sel.selectedIndex = 2;
+                }
+            }
+
+            // attach listener to update category once a subject is chosen
+            // Ensure dropdowns are populated on first load
+            // (moved here for clarity)
+            document.addEventListener('DOMContentLoaded', () => {
+                // Attach subject change listener to all subject selects
+                const subjElems = document.querySelectorAll('.subject-select');
+                subjElems.forEach(subjElem => {
+                    subjElem.addEventListener('change', syncCategoryFromSelectedSubject);
+                });
+                updateSections();
+                updateSubjects();
+                populateSchoolYearOptions();
+                autoSelectSchoolYear();
+                // Fallback: force repopulate after short delay in case DOM is not ready
+                setTimeout(() => {
+                    const sel = document.getElementById('sec_section');
+                    if (sel && sel.options.length <= 1) {
+                        updateSections();
+                    }
+                }, 200);
+            });
+
+            function updateSections() {
+                const prog = document.getElementById('sec_program').value;
+                const yr = document.getElementById('sec_year').value;
+                const sel = document.getElementById('sec_section');
+                sel.innerHTML = '<option value="">-- Select Section --</option>';
+                // Remove debug log for clean UI
+                let debug = document.getElementById('sectionDebugLog');
+                if (debug) debug.textContent = '';
+                let yearKey = yr ? yr.trim() : '';
+                let codes = [];
+                if (sectionCodes[prog] && Array.isArray(sectionCodes[prog][yearKey])) {
+                    // Filter out excluded codes
+                    codes = sectionCodes[prog][yearKey].filter(code => !isCodeExcluded(prog, code, yearKey));
+                    codes.forEach(code => {
+                        const o = document.createElement('option');
+                        o.value = code;
+                        o.textContent = code;
+                        sel.appendChild(o);
+                    });
+                }
+                sel.disabled = false;
+                sel.style.display = '';
+            }
+
+            // subject dropdown logic removed - not needed anymore
+
+            // attach listeners for dynamic behaviour
+            document.getElementById('sec_program').addEventListener('change', function() {
+                updateSections();
+                updateSubjects();
+            });
+            // year level now matters again: refresh when it changes
+            document.getElementById('sec_year').addEventListener('change', function() {
+                updateSections();
+                updateSubjects();
+            });
+            // extra year box change should behave similarly
+            // school year dropdown is not used to filter sections/subjects but keep listener
+            const schoolYearEl = document.getElementById('sec_syear');
+            if (schoolYearEl) {
+                schoolYearEl.addEventListener('change', function() {
+                    // in case future logic links school year to other fields
+                    updateSections();
+                    updateSubjects();
+                });
+            }
+            // Ensure section updates when category changes
+            document.getElementById('sec_category').addEventListener('change', function() {
+                updateSections();
+                autoSelectSchoolYear();
+            });
+
+            // load existing sections table helper
+            async function loadExistingSections() {
+                const tbody = document.getElementById('existingSectionsBody');
+                tbody.innerHTML = '<tr><td colspan="7" class="uk-text-center uk-text-muted">Loading...</td></tr>';
+                try {
+                    const json = await apiCall(API_URL + '?action=getSections', {timeout: 5000});
+                    if (json && json.success && Array.isArray(json.data)) {
+                        const rows = json.data.filter(s => {
+                            const course = (s.section_code||'').split(' ')[0] || '';
+                            const code = s.section_code || '';
+                            return !isCodeExcluded(course, code);
+                        }).flatMap(s => {
+                            const course = (s.section_code||'').split(' ')[0] || '';
+                            const schoolYear = s.school_year || '';
+                            const cat = s.category_label || s.subject_type || '';
+                            let year = '';
+                            if (s.section_code) {
+                                const parts = s.section_code.split(' ');
+                                if (parts[1]) {
+                                    const num = parts[1].charAt(0);
+                                    year = {'1':'1st Year','2':'2nd Year','3':'3rd Year','4':'4th Year'}[num] || '';
+                                }
+                            }
+                            const subjects = String(s.subject_name || '')
+                                .split(' | ')
+                                .map(subject => subject.trim())
+                                .filter(Boolean);
+                            const displaySubjects = subjects.length ? subjects : [''];
+
+                            return displaySubjects.map(subject => `
+                                <tr>
+                                    <td>${course}</td>
+                                    <td>${s.section_code||''}</td>
+                                    <td>${year}</td>
+                                    <td>${subject}</td>
+                                    <td>${cat}</td>
+                                    <td>${schoolYear}</td>
+                                </tr>`);
+                        }).join('');
+                        tbody.innerHTML = rows || '<tr><td colspan="6" class="uk-text-center uk-text-muted">No sections found.</td></tr>'; 
+                    } else {
+                        // Try to load from localStorage cache if offline
+                        try {
+                            const cached = localStorage.getItem('api_cache_getSections');
+                            if (cached) {
+                                const cacheData = JSON.parse(cached);
+                                if (cacheData && Array.isArray(cacheData)) {
+                                    const rows = cacheData.filter(s => {
+                                        const course = (s.section_code||'').split(' ')[0] || '';
+                                        const code = s.section_code || '';
+                                        return !isCodeExcluded(course, code);
+                                    }).flatMap(s => {
+                                        const course = (s.section_code||'').split(' ')[0] || '';
+                                        const cat = s.category_label || s.subject_type || '';
+                                        const schoolYear = s.school_year || '';
+                                        let year = '';
+                                        if (s.section_code) {
+                                            const parts = s.section_code.split(' ');
+                                            if (parts[1]) {
+                                                const num = parts[1].charAt(0);
+                                                year = {'1':'1st Year','2':'2nd Year','3':'3rd Year','4':'4th Year'}[num] || '';
+                                            }
+                                        }
+                                        const subjects = String(s.subject_name || '')
+                                            .split(' | ')
+                                            .map(subject => subject.trim())
+                                            .filter(Boolean);
+                                        const displaySubjects = subjects.length ? subjects : [''];
+
+                                        return displaySubjects.map(subject => `
+                                            <tr style="opacity:0.7;">
+                                                <td>${course} <span style="font-size:0.8em; color:#999;">[OFFLINE]</span></td>
+                                                <td>${s.section_code||''}</td>
+                                                <td>${year}</td>
+                                                <td>${subject}</td>
+                                                <td>${cat}</td>
+                                                <td>${schoolYear}</td>
+                                            </tr>`);
+                                    }).join('');
+                                    tbody.innerHTML = rows || '<tr><td colspan="6" class="uk-text-center uk-text-muted">No cached sections.</td></tr>';
+                                    return;
+                                }
+                            }
+                        } catch (e) {
+                            console.warn('Could not load cache', e);
+                        }
+                        tbody.innerHTML = '<tr><td colspan="6" class="uk-text-center uk-text-muted">No sections found.</td></tr>'; 
+                    }
+                } catch (err) {
+                    console.warn('Error loading sections list', err);
+                    tbody.innerHTML = '<tr><td colspan="6" class="uk-text-center uk-text-danger">Error loading sections (offline mode)</td></tr>';
+                }
+            }
+
+            function renderSectionCapacityRows(rows) {
+                const tbody = document.getElementById('sectionCapacityBody');
+                if (!tbody) return;
+
+                const html = (rows || []).map(item => {
+                    const maxSlots = Math.max(50, Number(item.max_slots || 0));
+                    const enrolledCount = Math.max(0, Number(item.enrolled_count || 0));
+                    const availableSlots = Math.max(0, Number(item.available_slots ?? (maxSlots - enrolledCount)));
+                    const status = item.status || (availableSlots > 0 ? 'Active' : 'Full');
+                    const statusClass = String(status).toLowerCase() === 'full' ? 'full' : 'active';
+                    return `
+                        <tr>
+                            <td>${item.course || ''}</td>
+                            <td>${item.section_code || ''}</td>
+                            <td>${item.category || ''}</td>
+                            <td>${item.school_year || ''}</td>
+                            <td>${maxSlots}</td>
+                            <td>${enrolledCount}</td>
+                            <td>${availableSlots}</td>
+                            <td><span class="status-pill ${statusClass}">${status}</span></td>
+                        </tr>`;
+                }).join('');
+
+                tbody.innerHTML = html || '<tr><td colspan="8" class="uk-text-center uk-text-muted">No section monitoring data found.</td></tr>';
+            }
+
+            async function loadSectionCapacityMonitor() {
+                const tbody = document.getElementById('sectionCapacityBody');
+                if (!tbody) return;
+                tbody.innerHTML = '<tr><td colspan="8" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>';
+
+                try {
+                    const json = await apiCall(API_URL + '?action=getSectionCapacityMonitor', {timeout: 5000});
+                    if (json && json.success && Array.isArray(json.data)) {
+                        const rows = json.data.filter(item => {
+                            const course = item.course || (item.section_code || '').split(' ')[0] || '';
+                            const code = item.section_code || '';
+                            return !isCodeExcluded(course, code);
+                        });
+                        renderSectionCapacityRows(rows);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('Error loading section capacity monitor', err);
+                }
+
+                tbody.innerHTML = '<tr><td colspan="8" class="uk-text-center uk-text-muted">No section monitoring data found.</td></tr>';
+            }
+            // both course and year now determine the available sections. listeners
+            // above handle changes appropriately.
+
+            // populate existing sections table and initialise dropdown based on defaults
+            updateSections();
+            updateSubjects();
+            loadExistingSections();
+            loadSectionCapacityMonitor();
+
+            function saveSection() {
+                // Get selected values
+                const program = document.getElementById('sec_program').value;
+                const year = document.getElementById('sec_year').value;
+                const schoolYear = document.getElementById('sec_syear') ? document.getElementById('sec_syear').value : '';
+                const section = document.getElementById('sec_section').value;
+                syncCategoryFromSelectedSubject();
+                const category = document.getElementById('sec_category').value;
+
+                // Collect all selected subjects
+                const subjectSelects = document.querySelectorAll('.subject-select');
+                const selectedSubjects = [];
+                subjectSelects.forEach(sel => {
+                    const subj = sel.value.trim();
+                    if (subj) {
+                        selectedSubjects.push(subj);
+                    }
+                });
+
+                if (!section || selectedSubjects.length === 0 || !category) {
+                    UIkit.notification({message: 'Please fill in all required fields', status: 'warning'});
+                    return;
+                }
+
+                // Join subjects with ' | '
+                const subjectGroup = selectedSubjects.join(' | ');
+
+                // Prepare data for API (must match backend expectations)
+                const formData = new FormData();
+                formData.append('action', 'saveSection');
+                formData.append('sec_name', section);
+                formData.append('sec_sub', subjectGroup);
+                formData.append('sec_cat', category);
+                formData.append('sec_year', year);
+                if (schoolYear) {
+                    formData.append('sec_syear', schoolYear);
+                }
+                // Store last created section code for module3 auto-select
+                try {
+                    localStorage.setItem('lastCreatedSection', section);
+                } catch (e) {}
+                // Send to API (POST) as form data
+                fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        UIkit.notification({message: 'Section(s) saved!', status: 'success'});
+                        loadExistingSections();
+                        loadSectionCapacityMonitor();
+                    } else {
+                        UIkit.notification({message: 'Error: ' + (data.message || 'Save failed'), status: 'danger'});
+                    }
+                })
+                .catch(err => {
+                    UIkit.notification({message: 'Network error. Save failed.', status: 'danger'});
+                    console.error(err);
+                });
+            }
+
+            function goToRoomAssignment() {
+                if (window.parent && typeof window.parent.loadModule === 'function') {
+                    window.parent.loadModule('module3.html', 'nav-m3');
+                } else {
+                    window.location.href = 'module3.html';
+                }
+            }
+        </script>
+    </body>
+    </html>

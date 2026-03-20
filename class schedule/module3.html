@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Room Assignment — SchedPro</title>
+<link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+<style>:root{--c1:#1e3a5f;--c2:#2d5986;--bg:#f4f6f9;--card:#ffffff;--border:#e8e8e8}
+#rm_section option{white-space:pre-line}</style>
+<link rel="stylesheet" href="assets/custom.css">
+</head>
+<body>
+<div id="alert-container"></div>
+
+<div class="page-hd">
+  <div>
+    <h3>Room Assignment</h3>
+    <p>Assign classrooms to plotted sections.</p>
+  </div>
+</div>
+
+<div class="uk-card uk-card-default" style="margin-bottom:20px">
+  <div class="uk-card-header"><h5>Assign Room</h5></div>
+  <div class="uk-card-body">
+    <form class="uk-grid-small" uk-grid id="roomForm">
+      <div class="uk-width-1-2@m">
+        <label class="uk-form-label">Select Plotted Section</label>
+        <select class="uk-select" id="rm_section">
+          <option disabled selected>-- Select Section --</option>
+        </select>
+      </div>
+      <div class="uk-width-1-2@m">
+        <label class="uk-form-label">Room</label>
+        <select class="uk-select" id="rm_name">
+          <option value="" disabled selected>-- Select Room --</option>
+        </select>
+      </div>
+      <div class="uk-width-1-1 uk-margin-small-top uk-flex" style="gap:10px">
+        <button type="button" class="uk-button uk-button-primary" onclick="assignRoom()" style="height:42px;font-weight:700">
+          <span uk-icon="icon:check;ratio:.85"></span> Validate &amp; Save Room
+        </button>
+        <button type="button" class="uk-button uk-button-default" onclick="proceedModule4()">
+          Proceed to Teacher Loading →
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="uk-card uk-card-default">
+  <div class="uk-card-header"><h5>Current Room Status</h5></div>
+  <div class="uk-card-body np">
+    <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+      <thead>
+        <tr>
+          <th>Section</th>
+          <th>Enrolled / Max</th>
+          <th>Room</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="roomTableBody">
+        <tr><td colspan="4" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="assets/uikit/js/uikit.min.js"></script>
+    <script src="assets/app-offline.js"></script>
+    <script>
+        const API_URL = 'api_schedule.php';
+
+        window.onload = function() {
+            loadSectionsWithSchedules();
+        };
+
+        // Reload sections if Module 1 created a new section (storage event)
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'sections_updated') {
+                loadSectionsWithSchedules();
+            }
+        });
+
+        // room lists will be populated dynamically from the database
+        // default rooms for assignment: provided program-specific floors, lecture and specialized rooms
+        const roomOptions = {
+            BSIT: [
+                // 2nd Floor
+                ['RM 202','RM 202 '],
+                ['RM 203','RM 203 '],
+                ['RM 204','RM 204 '],
+                ['RM 205','RM 205 '],
+                ['RM 206 COMLAB 1','RM 206 COMLAB 1'],
+                // 3rd Floor
+                ['RM 301','RM 301 '],
+                ['RM 302','RM 302 '],
+                ['RM 303','RM 303 '],
+                ['RM 304','RM 304 '],
+                ['RM 305','RM 305 '],
+                ['RM 306','RM 306  '],
+                ['RM 307 COMLAB 2','RM 307 COMLAB 2'],
+                ['RM 308 COMLAB 3','RM 308 COMLAB 3'],
+                // 4th Floor
+                ['RM 401','RM 401 '],
+                ['RM 402','RM 402 '],
+                ['RM 403','RM 403 '],
+                ['RM 404','RM 404 '],
+                ['RM 405','RM 405 '],
+                ['RM 406 COMLAB 4','RM 406 COMLAB 4']
+            ],
+            BSHM: [
+                // 2nd Floor
+                ['RM 211','RM 211 '],
+                ['RM 212','RM 212 '],
+                ['RM 213','RM 213 '],
+                ['RM 214','RM 214 '],
+                ['RM 215','RM 215 '],
+                ['RM 216 LABORATORY 1 (Kitchen)','RM 216 LABORATORY 1 (Kitchen)'],
+                // 3rd Floor
+                ['RM 311','RM 311 '],
+                ['RM 312','RM 312 '],
+                ['RM 313','RM 313 '],
+                ['RM 314','RM 314 '],
+                ['RM 315','RM 315 '],
+                ['RM 316','RM 316'],
+                ['RM 317 LABORATORY 2 (Bar)','RM 317 LABORATORY 2 (Bar)'],
+                ['RM 318 LABORATORY 3 (Baking)','RM 318 LABORATORY 3 (Baking)'],
+                // 4th Floor
+                ['RM 411','RM 411 '],
+                ['RM 412','RM 412 '],
+                ['RM 413','RM 413 '],
+                ['RM 414','RM 414 '],
+                ['RM 415','RM 415 '],
+                ['RM 416 LABORATORY 4 (Mock Hotel)','RM 416 LABORATORY 4 (Mock Hotel)']
+            ]
+        };
+
+        function loadSectionsWithSchedules() {
+            console.log('Module 3: loadSectionsWithSchedules called');
+            Promise.allSettled([
+                apiCall(API_URL + '?action=getSections', {timeout: 5000}),
+                apiCall('api_section.php?action=getSections', {timeout: 5000})
+            ]).then(results => {
+                let allSections = [];
+                let hadRejectedRequest = false;
+
+                results.forEach(result => {
+                    if (result.status === 'fulfilled') {
+                        const res = result.value;
+                        if (res && res.success && Array.isArray(res.data)) {
+                            allSections = allSections.concat(res.data);
+                        }
+                    } else {
+                        hadRejectedRequest = true;
+                        console.error('Error loading sections source:', result.reason);
+                    }
+                });
+
+                const seen = {};
+                allSections = allSections.filter(s => {
+                    const sectionId = Number(s && s.section_id);
+                    if (!sectionId) return false;
+                    if (seen[sectionId]) return false;
+                    seen[sectionId] = true;
+                    return true;
+                });
+
+                if (allSections.length > 0) {
+                    populateRoomList(allSections);
+                    return;
+                }
+
+                populateRoomList([]);
+                UIkit.notification({
+                    message: hadRejectedRequest
+                        ? 'Could not load sections from the database.'
+                        : 'No sections found. Create in Module 1.',
+                    status: hadRejectedRequest ? 'danger' : 'warning'
+                });
+            }).catch(error => {
+                console.error('Error loading sections:', error);
+                populateRoomList([]);
+                UIkit.notification({message: 'Could not load sections from the database.', status: 'danger'});
+            });
+        }
+
+        function populateRoomList(list) {
+            const sel = document.getElementById('rm_section');
+            sel.innerHTML = '<option disabled selected>-- Select Section --</option>';
+            const tableBody = document.getElementById('roomTableBody');
+            tableBody.innerHTML = "";
+            let lastCreatedSectionId = null;
+            let lastCreated = null;
+            try {
+                lastCreated = localStorage.getItem('lastCreatedSection');
+            } catch (e) {}
+
+            const splitSubjectNames = (value) => {
+                if (!value) return [];
+                return String(value)
+                    .split('|')
+                    .map(item => item.trim())
+                    .filter(Boolean);
+            };
+
+            // Group by section_code
+            const grouped = {};
+            list.forEach(s => {
+                const code = s.section_code;
+                if (!code) return;
+                if (!grouped[code]) {
+                    grouped[code] = {
+                        section_code: code,
+                        section_ids: [],
+                        subject_names: [],
+                        room_number: s.room_number,
+                        enrolled_count: 0,
+                        max_slots: s.max_slots || 50,
+                        all_sections: [],
+                    };
+                }
+                grouped[code].section_ids.push(s.section_id);
+                splitSubjectNames(s.subject_name).forEach(subjectName => {
+                    if (!grouped[code].subject_names.includes(subjectName)) {
+                        grouped[code].subject_names.push(subjectName);
+                    }
+                });
+                grouped[code].all_sections.push(s);
+                if (typeof s.enrolled_count !== 'undefined' && s.enrolled_count !== null) {
+                    grouped[code].enrolled_count += Number(s.enrolled_count) || 0;
+                }
+                if (s.max_slots && !grouped[code].max_slots) {
+                    grouped[code].max_slots = Number(s.max_slots) || 50;
+                }
+                if (s.room_number && !grouped[code].room_number) grouped[code].room_number = s.room_number;
+            });
+
+            if (Object.keys(grouped).length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="uk-text-center uk-text-muted" style="padding:24px">No room assignments found.</td></tr>';
+            }
+
+            // Show all sections in the table, even those without room
+            Object.values(grouped).forEach(g => {
+                const subjectsForDropdown = g.subject_names.length ? g.subject_names : [''];
+                subjectsForDropdown.forEach(subjectName => {
+                    const opt = document.createElement('option');
+                    opt.value = g.section_ids[0];
+                    opt.dataset.json = JSON.stringify({
+                        ...g,
+                        selected_subject: subjectName
+                    });
+                    opt.text = subjectName ? `${g.section_code} - ${subjectName}` : `${g.section_code}`;
+                    sel.add(opt);
+                });
+                // auto-select if this is the last created section
+                const sectionCodeTrim = String(g.section_code || '').trim().toUpperCase();
+                const lastCreatedTrim = String(lastCreated || '').trim().toUpperCase();
+                if (lastCreatedTrim && sectionCodeTrim === lastCreatedTrim) {
+                    lastCreatedSectionId = g.section_ids[0];
+                }
+                // Show in table (one row per section_code)
+                // Use first room_number found, or blank if none
+                const roomDisplay = g.room_number && String(g.room_number).trim().length > 0 ? g.room_number : '';
+                const enrolled = Number(g.enrolled_count || 0);
+                const maxStudents = Number(g.max_slots || 50);
+                const seatsDisplay = `${enrolled} / ${maxStudents}`;
+
+                // Status: ACTIVE if room assigned, else NOT ACTIVE
+                const isAssigned = roomDisplay.length > 0;
+                const statusLabel = isAssigned ? 'ACTIVE' : 'NOT ACTIVE';
+                const statusColor = isAssigned ? '#2ecc71' : '#e74c3c';
+                tableBody.innerHTML += `
+                    <tr>
+                        <td style="text-align:center;">
+                            <span class="uk-label" style="background:var(--c1); border-radius:4px; margin:0; display:inline-block;">${g.section_code}</span>
+                        </td>
+                        <td style="text-align:center; font-weight:700; vertical-align:middle;">${seatsDisplay}</td>
+                        <td style="text-align:center; font-weight:700; vertical-align:middle;">${roomDisplay}</td>
+                        <td style="text-align:center; color: ${statusColor}; font-weight: 700; vertical-align:middle; padding:0 8px; overflow:hidden; white-space:nowrap; max-width:80px; text-overflow:ellipsis; box-sizing:border-box;">● ${statusLabel}</td>
+                        <td style="text-align:center;">
+                            <button class="uk-button uk-button-danger uk-button-small" onclick="confirmDeleteSection(${g.section_ids[0]}, '${g.section_code}')">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+
+            if (lastCreatedSectionId) {
+                sel.value = lastCreatedSectionId;
+                const opt = sel.options[sel.selectedIndex];
+                const section = opt && opt.dataset && opt.dataset.json ? JSON.parse(opt.dataset.json) : null;
+                populateRoomDropdown(section);
+                try { localStorage.removeItem('lastCreatedSection'); } catch (e) {}
+            }
+            sel.onchange = () => {
+                const opt = sel.options[sel.selectedIndex];
+                const section = opt && opt.dataset && opt.dataset.json ? JSON.parse(opt.dataset.json) : null;
+                populateRoomDropdown(section);
+            };
+            if (sel.value) {
+                const opt = sel.options[sel.selectedIndex];
+                const section = opt && opt.dataset && opt.dataset.json ? JSON.parse(opt.dataset.json) : null;
+                populateRoomDropdown(section);
+            }
+        }
+
+        // helper: fill room select based on section data
+        function populateRoomDropdown(section) {
+            const sel = document.getElementById('rm_name');
+            sel.innerHTML = '<option value="" disabled selected>-- Select Room --</option>';
+            if (!section) return;
+            // decide program by section_code prefix
+            const code = section.section_code || '';
+            let program = null;
+            if (code.startsWith('BSHM')) {
+                program = 'BSHM';
+            } else {
+                program = 'BSIT';
+            }
+            const rooms = roomOptions[program] || [];
+            rooms.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r[0];
+                opt.text = r[1];
+                sel.add(opt);
+            });
+            // if section has existing room, try to select it
+            if (section.room_number) {
+                sel.value = section.room_number;
+            }
+        }
+
+        function proceedModule4() {
+            if (window.parent && typeof window.parent.loadModule === 'function') {
+                window.parent.loadModule('module4.html');
+            }
+        }
+
+        function confirmDeleteSection(sectionId, sectionCode) {
+            if (!confirm(`Delete section ${sectionCode}? This will also remove its schedule entries.`)) return;
+            const form = new FormData();
+            form.append('action', 'deleteSection');
+            form.append('section_id', sectionId);
+
+            fetch(API_URL, { method: 'POST', body: form })
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.success) {
+                        UIkit.notification({ message: 'Section deleted.', status: 'success' });
+                        loadSectionsWithSchedules();
+                    } else {
+                        UIkit.notification({ message: data.message || 'Could not delete section.', status: 'danger' });
+                    }
+                })
+                .catch(() => {
+                    UIkit.notification({ message: 'Network error. Delete failed.', status: 'danger' });
+                });
+        }
+
+        function assignRoom() {
+            const sectionVal = document.getElementById('rm_section').value;
+            const roomName = document.getElementById('rm_name').value.trim();
+            const alertContainer = document.getElementById('alert-container');
+            const saveButton = document.querySelector('#roomForm .uk-button-primary');
+            const showRoomError = (message) => {
+                alertContainer.innerHTML = `
+                    <div class="uk-alert-danger" uk-alert>
+                        <p><strong>Error:</strong> ${message}</p>
+                    </div>`;
+            };
+
+            alertContainer.innerHTML = "";
+
+            if(!sectionVal || !roomName) {
+                UIkit.notification({message: 'Please select both Section and Room!', status: 'warning'});
+                return;
+            }
+
+            const section_id = parseInt(sectionVal);
+            if (saveButton) saveButton.disabled = true;
+
+            // Client-side room conflict detection
+            apiCall(API_URL + '?action=getSections', {timeout: 5000})
+            .then(data => {
+                if (data && data.success && Array.isArray(data.data)) {
+                    const selectedOption = document.getElementById('rm_section').options[document.getElementById('rm_section').selectedIndex];
+                    const selectedSection = selectedOption && selectedOption.dataset && selectedOption.dataset.json
+                        ? JSON.parse(selectedOption.dataset.json)
+                        : null;
+                    const selectedSectionCode = selectedSection ? String(selectedSection.section_code || '').trim() : '';
+                    const conflict = data.data.find(s => {
+                        const existingCode = String(s.section_code || '').trim();
+                        return s.room_number === roomName
+                            && existingCode !== selectedSectionCode;
+                    });
+                    if (conflict) {
+                        showRoomError(`Room conflict: This room (${roomName}) is already assigned to section ${conflict.section_code}. Please choose another room.`);
+                        return;
+                    }
+                }
+                // No conflict, proceed to save
+                const formData = new FormData();
+                formData.append('action', 'assignRoom');
+                formData.append('section_id', section_id);
+                formData.append('room_number', roomName);
+
+                apiCall(API_URL, {
+                    method: 'POST',
+                    body: formData,
+                    timeout: 5000
+                })
+                .then(data => {
+                    console.log('Room assignment response:', data);
+                    if (data.success) {
+                        alertContainer.innerHTML = "";
+                        UIkit.notification({message: 'Room Assigned Successfully!', status: 'success'});
+                        loadSectionsWithSchedules();
+                        document.getElementById('roomForm').reset();
+                    } else {
+                        showRoomError(data.message || 'Could not save room assignment.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showRoomError('Could not save room assignment.');
+                });
+            })
+            .catch(error => {
+                console.error('Error checking room conflicts:', error);
+                showRoomError('Error checking room conflicts. Please try again.');
+            })
+            .finally(() => {
+                if (saveButton) saveButton.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>

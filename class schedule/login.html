@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Login — SchedPro</title>
+<link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+<style>
+:root {
+    --c1: #1e3a5f;
+    --c2: #2d5986;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #e8e8e8;
+}
+body {
+    margin: 0;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+.login-card {
+    width: 100%;
+    max-width: 420px;
+}
+</style>
+</head>
+<body>
+<div class="login-wrapper">
+    <div class="uk-card uk-card-default uk-card-body login-card">
+        <h3>SchedPro Login</h3>
+        <p class="uk-text-meta">Enter your credentials to continue.</p>
+        <form id="loginForm">
+            <div class="uk-margin">
+                <label class="uk-form-label" for="loginUser">Username</label>
+                <div class="uk-form-controls">
+                    <input class="uk-input" id="loginUser" autocomplete="off" required>
+                </div>
+            </div>
+            <div class="uk-margin">
+                <label class="uk-form-label" for="loginPass">Password</label>
+                <div class="uk-form-controls">
+                    <input class="uk-input" id="loginPass" type="password" required>
+                </div>
+            </div>
+            <button class="uk-button uk-button-primary uk-width-1-1" type="submit">Login</button>
+        </form>
+        <div class="uk-text-meta uk-margin-top">
+            <p><strong>Demo accounts:</strong></p>
+            <ul class="uk-list uk-list-divider uk-text-small">
+                <li><strong>Admin</strong>: admin / admin123</li>
+                <li><strong>Student</strong>: student / student123</li>
+            </ul>
+        </div>
+    </div>
+</div>
+<script src="assets/uikit/js/uikit.min.js"></script>
+<script>
+const users = {
+    admin: { password: 'admin123', role: 'Admin' },
+    student: { password: 'student123', role: 'Student' }
+};
+
+function redirectIfLoggedIn() {
+    const user = localStorage.getItem('schedpro_user');
+    const role = localStorage.getItem('schedpro_role');
+    if (user && role) {
+        window.location.href = 'index.HTML';
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    redirectIfLoggedIn();
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('loginUser').value.trim();
+        const password = document.getElementById('loginPass').value;
+
+        if (!username || !password) {
+            UIkit.notification('Please enter username and password.', { status: 'warning' });
+            return;
+        }
+
+        const account = users[username.toLowerCase()];
+        if (!account || account.password !== password) {
+            UIkit.notification('Invalid username or password.', { status: 'danger' });
+            return;
+        }
+
+        localStorage.setItem('schedpro_user', username);
+        localStorage.setItem('schedpro_role', account.role);
+        window.location.href = 'index.HTML';
+    });
+});
+</script>
+</body>
+</html>

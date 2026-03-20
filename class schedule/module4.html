@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Teacher Loading — SchedPro</title>
+<link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+<style>:root{--c1:#1e3a5f;--c2:#2d5986;--bg:#f4f6f9;--card:#ffffff;--border:#e8e8e8}
+.schedule-row{cursor:pointer}</style>
+<link rel="stylesheet" href="assets/custom.css">
+</head>
+<body>
+<div id="alert-container"></div>
+
+<div class="page-hd">
+  <div>
+    <h3>Teacher Loading</h3>
+    <p>Assign instructors to sections and subjects.</p>
+  </div>
+</div>
+
+<div class="uk-card uk-card-default" style="margin-bottom:20px">
+  <div class="uk-card-header"><h5>Assign Instructor</h5></div>
+  <div class="uk-card-body">
+    <form class="uk-grid-small" uk-grid id="teacherForm">
+      <div class="uk-width-1-2@m">
+        <label class="uk-form-label">Select Section</label>
+        <select class="uk-select" id="t_section">
+          <option disabled selected>-- Select Section --</option>
+        </select>
+      </div>
+      <div class="uk-width-1-2@m">
+        <label class="uk-form-label">Instructor Name</label>
+        <select class="uk-select" id="t_name">
+          <option disabled selected>-- Select Instructor --</option>
+        </select>
+      </div>
+      <div class="uk-width-1-1 uk-margin-small-top uk-flex" style="gap:10px" id="proceedContainer">
+        <button type="button" class="uk-button uk-button-primary" onclick="assignTeacher()" style="height:42px;font-weight:700">
+          <span uk-icon="icon:user;ratio:.85"></span> Assign Instructor
+        </button>
+        <button type="button" class="uk-button uk-button-default" onclick="window.location='module2.html'">
+          Back to Timetable →
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="uk-card uk-card-default" style="margin-bottom:20px">
+    <div class="uk-card-header">
+        <h5>Faculty Loading Monitor</h5>
+    </div>
+  <div class="uk-card-body np">
+    <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+      <thead>
+        <tr>
+          <th>Instructor</th>
+          <th>Section &amp; Subject</th>
+          <th>Schedule</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="teacherTableBody">
+        <tr><td colspan="4" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="inlineTimetableArea"></div>
+
+<script src="assets/uikit/js/uikit.min.js"></script>
+    <script src="assets/app-offline.js"></script>
+    <script>
+        const API_URL = 'api_schedule.php';
+
+        // predefined instructors by program
+        const teacherOptions = {
+            BSIT: [
+                'Mr. Andrew Dela Cruz',
+                'Mr. Aldrine De Guzman',
+                'Ms. Daniella Agus',
+                'Ms. Em Catulay',
+                'Mr. Ashley Estrabo',
+                'Ms. Grace Roca',
+                'Mr. Jaylord Casin',
+                'Ms. Trixie Ibanez',
+                'Mr. Andy Dela Cruz'
+            ],
+            BSHM: [
+                'Ms. Elena Moretti-Cruz',
+                'Mr. Jonathan Sy',
+                'Ms. Angela De Vera',
+                'Ms. Trixie Ibanez',
+                'Chef Maria Clarissa Santos',
+                'Chef Rich Gonzales',
+                'Mr. Fernando Gomez'
+            ]
+        };
+
+        function updateTeacherList(program) {
+            const sel = document.getElementById('t_name');
+            sel.innerHTML = '<option disabled selected>-- Select Instructor --</option>';
+            const list = teacherOptions[program] || [];
+            list.forEach(name => {
+                const o = document.createElement('option');
+                o.value = name;
+                o.textContent = name;
+                sel.appendChild(o);
+            });
+        }
+
+        window.onload = function() { 
+            loadSectionsWithSchedules();
+        };
+
+        // Refresh options when a new section is created in Module 1
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'sections_updated') {
+                loadSectionsWithSchedules();
+            }
+        });
+
+        function loadSectionsWithSchedules() {
+            Promise.allSettled([
+                apiCall(API_URL + '?action=getSections', {timeout: 5000}),
+                apiCall('api_section.php?action=getSections', {timeout: 5000})
+            ]).then(results => {
+                let allSections = [];
+                let hadRejectedRequest = false;
+
+                results.forEach(result => {
+                    if (result.status === 'fulfilled') {
+                        const res = result.value;
+                        if (res && res.success && Array.isArray(res.data)) {
+                            allSections = allSections.concat(res.data);
+                        }
+                    } else {
+                        hadRejectedRequest = true;
+                        console.error('Error loading sections source:', result.reason);
+                    }
+                });
+
+                const seen = {};
+                allSections = allSections.filter(s => {
+                    const sectionId = Number(s && s.section_id);
+                    if (!sectionId) return false;
+                    if (seen[sectionId]) return false;
+                    seen[sectionId] = true;
+                    return true;
+                });
+
+                if (allSections.length > 0) {
+                    populateTeacherList(allSections);
+                    return;
+                }
+
+                populateTeacherList([]);
+                UIkit.notification({
+                    message: hadRejectedRequest
+                        ? 'Could not load sections from the database.'
+                        : 'No sections found. Create in Module 1.',
+                    status: hadRejectedRequest ? 'danger' : 'warning'
+                });
+            }).catch(error => {
+                console.error('Error loading sections:', error);
+                populateTeacherList([]);
+                UIkit.notification({message: 'Could not load sections from the database.', status: 'danger'});
+            });
+        }
+
+        function renderTeacherMonitor(list) {
+            const tableBody = document.getElementById('teacherTableBody');
+            tableBody.innerHTML = '';
+
+            const seenRows = {};
+            const rows = (list || []).filter(row => {
+                if (!row || !row.faculty_id || !String(row.faculty_name || '').trim()) return false;
+                if (String(row.subject_name || '').includes('|')) return false;
+                const key = `${row.section_code || ''}||${row.subject_name || ''}||${row.faculty_name || ''}`;
+                if (seenRows[key]) return false;
+                seenRows[key] = true;
+                return true;
+            });
+
+            if (rows.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="uk-text-center uk-text-muted" style="padding:24px">No instructor assignments yet.</td></tr>';
+                return;
+            }
+
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="instructor-name">${row.faculty_name || ''}</td>
+                    <td><b>${row.section_code || ''}</b><br><small>${row.selected_subject || row.subject_name || ''}</small></td>
+                    <td>${row.schedule_days || ''} ${row.time_start || ''}${row.time_end ? ' - ' + row.time_end : ''}</td>
+                    <td style="color: #2ecc71; font-weight: 700;">LOADED</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function populateTeacherList(list) {
+            const sel = document.getElementById('t_section');
+            sel.innerHTML = '<option disabled selected>-- Select Section --</option>';
+            const seenOptions = {};
+            const splitSubjectNames = (value) => {
+                if (!value) return [];
+                return String(value)
+                    .split('|')
+                    .map(item => item.trim())
+                    .filter(Boolean);
+            };
+            list.forEach(s => {
+                const program = s.section_code && s.section_code.startsWith('BSHM') ? 'BSHM' : 'BSIT';
+                const subjectNames = splitSubjectNames(s.subject_name);
+                if (subjectNames.length === 0) {
+                    const key = `${s.section_code || ''}||${s.subject_name || ''}`;
+                    if (seenOptions[key]) return;
+                    seenOptions[key] = true;
+                    let opt = document.createElement('option');
+                    opt.value = s.section_id;
+                    opt.dataset.json = JSON.stringify(s);
+                    opt.dataset.program = program;
+                    opt.text = `${s.section_code} - ${s.subject_name || ''}`;
+                    sel.add(opt);
+                } else {
+                    subjectNames.forEach(subjectName => {
+                        const key = `${s.section_code || ''}||${subjectName}`;
+                        if (seenOptions[key]) return;
+                        seenOptions[key] = true;
+                        let opt = document.createElement('option');
+                        opt.value = s.section_id;
+                        opt.dataset.json = JSON.stringify({
+                            ...s,
+                            selected_subject: subjectName
+                        });
+                        opt.dataset.program = program;
+                        opt.text = `${s.section_code} - ${subjectName}`;
+                        sel.add(opt);
+                    });
+                }
+            });
+
+            renderTeacherMonitor(list);
+
+            sel.onchange = function() {
+                const program = this.options[this.selectedIndex].dataset.program;
+                updateTeacherList(program);
+            };
+        }
+
+        function assignTeacher() {
+            const sel = document.getElementById('t_section');
+            const selectedOption = sel.options[sel.selectedIndex];
+            const section = selectedOption && selectedOption.dataset && selectedOption.dataset.json ? JSON.parse(selectedOption.dataset.json) : null;
+            const teacherInput = document.getElementById('t_name').value.trim();
+            const alertContainer = document.getElementById('alert-container');
+            const saveButton = document.querySelector('#teacherForm .uk-button-primary');
+            const showTeacherError = (message) => {
+                alertContainer.innerHTML = `<div class="uk-alert-danger" uk-alert><p>${message}</p></div>`;
+            };
+
+            if(!section || !teacherInput) {
+                UIkit.notification({message: 'Please select both Section and Instructor!', status: 'warning'});
+                return;
+            }
+
+            alertContainer.innerHTML = '';
+            if (saveButton) saveButton.disabled = true;
+            UIkit.notification({message: 'Saving data...', status: 'primary'});
+
+            apiCall(API_URL + '?action=getSections', {timeout: 5000})
+            .then(data => {
+                if (data && data.success && Array.isArray(data.data)) {
+                    const duplicate = data.data.find(s => {
+                        const sameSection = String(s.section_code || '').trim() === String(section.section_code || '').trim();
+                        const sameTeacher = String(s.faculty_name || '').trim() === teacherInput;
+                        return sameSection && sameTeacher;
+                    });
+                    if (duplicate) {
+                        showTeacherError(`<strong>Teacher conflict:</strong> This teacher is already assigned in this section.`);
+                        UIkit.notification({message: 'Teacher is already assigned in this section.', status: 'danger'});
+                        if (saveButton) saveButton.disabled = false;
+                        return;
+                    }
+                }
+
+                const formData = new FormData();
+                formData.append('action', 'assignTeacher');
+                formData.append('section_id', section.section_id);
+                formData.append('faculty_name', teacherInput);
+
+                let subjId = section.subject_id;
+                formData.append('subject_id', subjId);
+                formData.append('selected_subject', section.selected_subject || section.subject_name || '');
+
+                apiCall(API_URL, {
+                    method: 'POST',
+                    body: formData,
+                    timeout: 5000
+                })
+                .then(data => {
+                    console.log('Teacher assignment response:', data);
+                    if (window.UIkit && UIkit.notification) {
+                        UIkit.notification.closeAll();
+                    }
+                    if (data.success) {
+                        alertContainer.innerHTML = "";
+                        UIkit.notification({message: data.message || 'Saved successfully.', status: 'success'});
+                        if (data.data) {
+                            renderTeacherMonitor([data.data]);
+                        }
+                        loadSectionsWithSchedules();
+                        document.getElementById('teacherForm').reset();
+                    } else {
+                        showTeacherError(`Error: ${data.message}`);
+                        UIkit.notification({message: data.message, status: 'danger'});
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    if (window.UIkit && UIkit.notification) {
+                        UIkit.notification.closeAll();
+                    }
+                    showTeacherError('Could not assign instructor.');
+                    UIkit.notification({message: 'Could not assign instructor.', status: 'danger'});
+                })
+                .finally(() => {
+                    if (saveButton) saveButton.disabled = false;
+                });
+            })
+            .catch(error => {
+                console.error('Error loading sections for conflict check:', error);
+                UIkit.notification({message: 'Could not check instructor assignment.', status: 'danger'});
+                if (saveButton) saveButton.disabled = false;
+            });
+        }
+
+        const viewAllBtn = document.getElementById('viewAllTimetablesBtn');
+        if (viewAllBtn) {
+            viewAllBtn.disabled = false;
+            viewAllBtn.classList.remove('uk-button-disabled');
+            viewAllBtn.style.opacity = '1';
+            viewAllBtn.style.pointerEvents = 'auto';
+            viewAllBtn.tabIndex = 0;
+            viewAllBtn.addEventListener('click', function() {
+                loadAllClassTimetablesInline();
+            });
+        }
+        function loadAllClassTimetablesInline() {
+            const container = document.getElementById('inlineTimetableArea');
+            container.innerHTML = '<div class="uk-text-center uk-text-muted uk-padding">Loading timetable...</div>';
+            fetch(API_URL + '?action=getScheduleAll')
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+                        let html = `<table class='uk-table uk-table-divider uk-table-striped uk-table-hover'>
+                    <thead>
+                        <tr>
+                            <th>SECTION</th>
+                            <th>YEAR LEVEL</th>
+                            <th>SUBJECT</th>
+                            <th>ROOM</th>
+                            <th>TEACHER</th>
+                            <th>DAY</th>
+                            <th>START TIME</th>
+                            <th>END TIME</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                        data.data.forEach(row => {
+                            html += `
+                        <tr class='schedule-row' data-id='${row.schedule_id}' data-section='${row.section_code||""}' data-year='${row.year_level||""}' data-subject='${row.subject_name||""}' data-room='${row.room_number||""}' data-teacher='${row.faculty_name||""}' data-day='${row.schedule_day||row.schedule_days||row.day||""}' data-start='${row.time_start||""}' data-end='${row.time_end||""}'>
+                            <td><span class='uk-label'>${row.section_code || ''}</span></td>
+                            <td>${row.year_level || ''}</td>
+                            <td>${row.subject_name || ''}</td>
+                            <td>${row.room_number || ''}</td>
+                            <td>${row.faculty_name || ''}</td>
+                            <td>${row.schedule_day || row.schedule_days || row.day || ''}</td>
+                            <td>${row.time_start || ''}</td>
+                            <td>${row.time_end || ''}</td>
+                        </tr>`;
+                        });
+                        html += '</tbody></table>';
+                        container.innerHTML = html;
+
+                        // make rows clickable to view details
+                        container.querySelectorAll('.schedule-row').forEach(tr => {
+                            tr.addEventListener('click', () => {
+                                const details = {
+                                    section: tr.dataset.section,
+                                    year: tr.dataset.year,
+                                    subject: tr.dataset.subject,
+                                    room: tr.dataset.room,
+                                    teacher: tr.dataset.teacher,
+                                    day: tr.dataset.day,
+                                    start: tr.dataset.start,
+                                    end: tr.dataset.end
+                                };
+                                const text = Object.entries(details).map(([k,v])=>`${k}: ${v}`).join('\n');
+                                if (window.UIkit && UIkit.modal) {
+                                    UIkit.modal.alert(text);
+                                } else {
+                                    alert(text);
+                                }
+                            });
+                        });
+                    } else {
+                        container.innerHTML = '<div class="uk-text-center uk-text-muted uk-padding">No timetable data found.</div>';
+                    }
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="uk-text-center uk-text-danger uk-padding">Error loading timetable.</div>';
+                });
+        }
+    </script>
+</body>
+</html>

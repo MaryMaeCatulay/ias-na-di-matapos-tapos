@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Assign Timetable — SchedPro</title>
+<link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+<style>
+    :root {
+        --c1: #1e3a5f;
+        --c2: #2d5986;
+        --bg: #f4f6f9;
+        --card: #ffffff;
+        --border: #e8e8e8;
+    }
+    body { background: var(--bg); }
+    .schedule-row { cursor: pointer; }
+    .uk-label {
+        background: var(--c1);
+        color: #fff;
+        border-radius: 20px;
+        font-size: .68rem;
+        padding: 3px 10px;
+        font-weight: 600;
+    }
+    table.uk-table {
+        background: var(--card);
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(30,58,95,0.04);
+    }
+    table.uk-table th, table.uk-table td {
+        background: #fff;
+        color: #333;
+        font-size: .97rem;
+        border-color: var(--border);
+        vertical-align: middle;
+        padding: 8px 10px;
+    }
+    table.uk-table th {
+        background: var(--c1);
+        color: #fff;
+        font-weight: 700;
+        border-bottom: 2px solid var(--c2);
+        text-align: center;
+    }
+    table.uk-table tbody tr:hover {
+        background: #f0f2f5;
+    }
+    .uk-card {
+        background: var(--card);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(30,58,95,0.04);
+        border: 1px solid var(--border);
+    }
+    .grid-cell {
+        min-width: 130px;
+        height: 68px;
+        padding: 6px;
+        cursor: pointer;
+        position: relative;
+        border-radius: 8px;
+    }
+    .grid-cell:hover {
+        background: rgba(30,58,95,0.06);
+    }
+    .grid-cell.selected {
+        outline: 2px solid var(--c2);
+        outline-offset: -2px;
+    }
+    .grid-cell .cell-label {
+        display: block;
+        font-size: 0.78rem;
+        line-height: 1.2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .grid-cell .cell-meta {
+        font-size: 0.68rem;
+        color: #555;
+    }
+</style>
+<link rel="stylesheet" href="assets/custom.css">
+</head>
+<body>
+
+<div id="adminView" style="display:none;">
+    <div class="page-hd">
+        <div>
+            <h3>Assign Timetable</h3>
+            <p>Select a section and click a time slot to assign.</p>
+        </div>
+        <div class="uk-flex uk-flex-middle" style="gap:10px">
+            <select id="sectionSelect" class="uk-select" style="min-width:220px"></select>
+            <button class="uk-button uk-button-default" onclick="refreshGrid()" style="height:38px;font-size:.82rem">
+                <span uk-icon="icon:refresh;ratio:.85"></span> Refresh
+            </button>
+            <button class="uk-button uk-button-primary" onclick="saveSchedule()" style="height:38px;font-size:.82rem">
+                <span uk-icon="icon:check;ratio:.85"></span> Save
+            </button>
+        </div>
+    </div>
+
+    <div class="uk-card uk-card-default">
+        <div class="uk-card-body np" style="overflow-x:auto">
+            <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleGridBody">
+                    <tr><td colspan="6" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="uk-card uk-card-default uk-margin-top">
+        <div class="uk-card-header">
+            <h5>Assigned Schedule</h5>
+            <p class="uk-text-meta">This shows the timetable entries you have saved for the selected section.</p>
+        </div>
+        <div class="uk-card-body np" style="overflow-x:auto">
+            <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+                <thead>
+                    <tr>
+                        <th>Section</th>
+                        <th>Subject</th>
+                        <th>Teacher</th>
+                        <th>Room</th>
+                        <th>Day</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="assignedScheduleBody">
+                    <tr><td colspan="5" class="uk-text-center uk-text-muted" style="padding:24px">No schedule entries yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="studentView" style="display:none;">
+    <div class="page-hd">
+        <div>
+            <h3>COR</h3>
+            <p>Your consolidated timetable.</p>
+        </div>
+        <button class="uk-button uk-button-default" onclick="loadStudentTimetable()" style="height:38px;font-size:.82rem">
+            <span uk-icon="icon:refresh;ratio:.85"></span> Refresh
+        </button>
+    </div>
+
+    <div class="uk-card uk-card-default">
+        <div class="uk-card-body np" style="overflow-x:auto">
+            <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+                <thead>
+                    <tr>
+                        <th>Section</th>
+                        <th>Year Level</th>
+                        <th>Subject</th>
+                        <th>Room</th>
+                        <th>Teacher</th>
+                        <th>Day</th>
+                        <th>Start</th>
+                        <th>End</th>
+                    </tr>
+                </thead>
+                <tbody id="classTimetableBody">
+                    <tr><td colspan="8" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="assets/uikit/js/uikit.min.js"></script>
+<script src="assets/app-offline.js"></script>
+<script>
+const API_URL = 'api_schedule.php';
+const STUDENT_ROLE = 'Student';
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const TIMES = ['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'];
+
+function getCurrentRole() {
+    try {
+        return localStorage.getItem('schedpro_role') || '';
+    } catch (e) {
+        return '';
+    }
+}
+
+function isStudent() {
+    return getCurrentRole() === STUDENT_ROLE;
+}
+
+function init() {
+    if (isStudent()) {
+        document.getElementById('studentView').style.display = '';
+        document.getElementById('adminView').style.display = 'none';
+        loadStudentTimetable();
+    } else {
+        document.getElementById('studentView').style.display = 'none';
+        document.getElementById('adminView').style.display = '';
+        initAdminGrid();
+    }
+}
+
+// ---------- Student View (COR list) -------------------------------------
+function loadStudentTimetable() {
+    const tbody = document.getElementById('classTimetableBody');
+    tbody.innerHTML = '<tr><td colspan="8" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>';
+
+    fetch(API_URL + '?action=getScheduleAll')
+        .then(response => response.json())
+        .then(data => {
+            if (!data || !data.success || !Array.isArray(data.data)) {
+                return fetchSectionsFallback(tbody);
+            }
+            renderStudentTimetable(data.data, tbody);
+        })
+        .catch(() => fetchSectionsFallback(tbody));
+}
+
+function fetchSectionsFallback(tbody) {
+    fetch(API_URL + '?action=getSections')
+        .then(response => response.json())
+        .then(secData => {
+            if (secData && secData.success && Array.isArray(secData.data)) {
+                renderStudentTimetable(secData.data, tbody);
+            } else {
+                tbody.innerHTML = '<tr><td colspan="8">No timetable data found.</td></tr>';
+            }
+        })
+        .catch(() => {
+            tbody.innerHTML = '<tr><td colspan="8">Error loading timetable.</td></tr>';
+        });
+}
+
+function guessYear(code) {
+    if (!code) return '';
+    const m = code.match(/\b(\d)/);
+    if (!m) return '';
+    const d = parseInt(m[1], 10);
+    if (isNaN(d)) return '';
+    switch (d) {
+        case 1: return '1st Year';
+        case 2: return '2nd Year';
+        case 3: return '3rd Year';
+        case 4: return '4th Year';
+        default: return d + 'th Year';
+    }
+}
+
+function renderStudentTimetable(rows, tbody) {
+    tbody.innerHTML = '';
+    if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8">No timetable data found.</td></tr>';
+        return;
+    }
+
+    rows.forEach(row => {
+        const yearDisplay = row.year_level || guessYear(row.section_code);
+        const tr = document.createElement('tr');
+        tr.className = 'schedule-row';
+        tr.dataset.section = row.section_code || '';
+        tr.dataset.year = yearDisplay || '';
+        tr.dataset.subject = row.subject_name || '';
+        tr.dataset.room = row.room_number || '';
+        tr.dataset.teacher = row.faculty_name || '';
+        tr.dataset.day = row.schedule_day || row.schedule_days || row.day || '';
+        tr.dataset.start = row.time_start || '';
+        tr.dataset.end = row.time_end || '';
+
+        tr.innerHTML = `
+            <td><span class="uk-label">${row.section_code || ''}</span></td>
+            <td>${yearDisplay || ''}</td>
+            <td>${row.subject_name || ''}</td>
+            <td>${row.room_number || ''}</td>
+            <td>${row.faculty_name || ''}</td>
+            <td>${row.schedule_day || row.schedule_days || row.day || ''}</td>
+            <td>${row.time_start || ''}</td>
+            <td>${row.time_end || ''}</td>
+        `;
+
+        tr.addEventListener('click', () => {
+            const details = {
+                section: tr.dataset.section,
+                year: tr.dataset.year,
+                subject: tr.dataset.subject,
+                room: tr.dataset.room,
+                teacher: tr.dataset.teacher,
+                day: tr.dataset.day,
+                start: tr.dataset.start,
+                end: tr.dataset.end
+            };
+            const text = Object.entries(details).map(([k, v]) => `${k}: ${v}`).join('\n');
+            if (window.UIkit && UIkit.modal) {
+                UIkit.modal.alert(text);
+            } else {
+                alert(text);
+            }
+        });
+
+        tbody.appendChild(tr);
+    });
+}
+
+// ---------- Admin View (Timetable Assignment Grid) ----------------------
+let currentSectionId = null;
+let currentSectionInfo = null;
+let scheduleMap = {};
+
+function initAdminGrid() {
+    loadSections().then(() => {
+        buildEmptyGrid();
+    });
+}
+
+function loadSections() {
+    const sel = document.getElementById('sectionSelect');
+    sel.innerHTML = '<option>Loading sections...</option>';
+    return fetch(API_URL + '?action=getSections')
+        .then(res => res.json())
+        .then(data => {
+            if (!data || !data.success || !Array.isArray(data.data)) {
+                sel.innerHTML = '<option value="">No sections found</option>';
+                return;
+            }
+            sel.innerHTML = '<option value="">-- Select section --</option>';
+            data.data.forEach(sec => {
+                const opt = document.createElement('option');
+                opt.value = sec.section_id;
+                opt.textContent = `${sec.section_code || '(no code)'} — ${sec.subject_name || 'No subject'}`;
+                sel.appendChild(opt);
+            });
+            const splitSubjectNames = (value) => {
+                if (!value) return [];
+                return String(value)
+                    .split('|')
+                    .map(item => item.trim())
+                    .filter(Boolean);
+            };
+            sel.innerHTML = '<option value="">-- Select section --</option>';
+            data.data.forEach(sec => {
+                const subjectNames = splitSubjectNames(sec.subject_name);
+                if (subjectNames.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = sec.section_id;
+                    opt.dataset.json = JSON.stringify(sec);
+                    opt.textContent = `${sec.section_code || '(no code)'} - ${sec.subject_name || 'No subject'}`;
+                    sel.appendChild(opt);
+                    return;
+                }
+                subjectNames.forEach(subjectName => {
+                    const opt = document.createElement('option');
+                    opt.value = sec.section_id;
+                    opt.dataset.json = JSON.stringify({
+                        ...sec,
+                        selected_subject: subjectName
+                    });
+                    opt.textContent = `${sec.section_code || '(no code)'} - ${subjectName}`;
+                    sel.appendChild(opt);
+                });
+            });
+            sel.addEventListener('change', () => {
+                if (!sel.value) {
+                    currentSectionId = null;
+                    currentSectionInfo = null;
+                    scheduleMap = {};
+                    selectedSlot = null;
+                    buildEmptyGrid();
+                    return;
+                }
+                currentSectionId = parseInt(sel.value, 10);
+                currentSectionInfo = data.data.find(s => parseInt(s.section_id, 10) === currentSectionId) || null;
+                // Clear previous selection and keep the grid blank until user assigns a slot.
+                scheduleMap = {};
+                selectedSlot = null;
+                buildEmptyGrid();
+            });
+            sel.onchange = () => {
+                if (!sel.value) {
+                    currentSectionId = null;
+                    currentSectionInfo = null;
+                    scheduleMap = {};
+                    selectedSlot = null;
+                    buildEmptyGrid();
+                    return;
+                }
+                currentSectionId = parseInt(sel.value, 10);
+                const selected = sel.selectedOptions && sel.selectedOptions[0];
+                currentSectionInfo = selected && selected.dataset && selected.dataset.json
+                    ? JSON.parse(selected.dataset.json)
+                    : null;
+                scheduleMap = {};
+                selectedSlot = null;
+                buildEmptyGrid();
+                loadScheduleForSection(currentSectionId);
+            };
+        })
+        .catch(() => {
+            sel.innerHTML = '<option value="">Failed to load sections</option>';
+        });
+}
+
+function buildEmptyGrid() {
+    const tbody = document.getElementById('scheduleGridBody');
+    tbody.innerHTML = '';
+
+    TIMES.forEach(time => {
+        const tr = document.createElement('tr');
+        const timeTd = document.createElement('td');
+        timeTd.textContent = time;
+        tr.appendChild(timeTd);
+
+        DAYS.forEach(day => {
+            const td = document.createElement('td');
+            td.className = 'grid-cell';
+            td.dataset.day = day;
+            td.dataset.time = time;
+            td.addEventListener('click', () => onGridCellClick(day, time, td));
+            td.innerHTML = '<span class="cell-label">&nbsp;</span>';
+            tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+    });
+}
+
+function loadScheduleForSection(sectionId) {
+    if (!sectionId) return;
+    scheduleMap = {};
+    buildEmptyGrid();
+
+    // Load existing assignments so the user can see what has been saved already
+    fetch(`${API_URL}?action=getSchedule&section_id=${encodeURIComponent(sectionId)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data || !data.success || !Array.isArray(data.data)) return;
+            data.data.forEach(item => {
+                const day = item.schedule_day || item.schedule_days || '';
+                const time = item.time_start || '';
+                if (!day || !time) return;
+                scheduleMap[`${day}|${time}`] = item;
+            });
+            applyScheduleMap();
+        })
+        .catch(() => {
+            // ignore
+        });
+}
+
+function applyScheduleMap() {
+    Object.keys(scheduleMap).forEach(key => {
+        const [day, time] = key.split('|');
+        const td = document.querySelector(`.grid-cell[data-day="${CSS.escape(day)}"][data-time="${CSS.escape(time)}"]`);
+        if (!td) return;
+        const item = scheduleMap[key];
+        td.innerHTML = `
+            <span class="cell-label">${item.subject_name || '–'}</span>
+            <span class="cell-meta">${item.room_number || ''}${item.faculty_name ? ' • ' + item.faculty_name : ''}</span>
+        `;
+    });
+    renderAssignedSchedule();
+}
+
+function renderAssignedSchedule() {
+    const tbody = document.getElementById('assignedScheduleBody');
+    if (!tbody) return;
+
+    const keys = Object.keys(scheduleMap);
+    if (keys.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="uk-text-center uk-text-muted" style="padding:24px">No schedule entries yet.</td></tr>';
+        return;
+    }
+
+    const rows = keys.map(key => {
+        const [day, time] = key.split('|');
+        const item = scheduleMap[key] || {};
+        const endTime = item.time_end || incrementHour(time);
+        return `
+            <tr>
+                <td>${item.section_code || (currentSectionInfo && currentSectionInfo.section_code) || ''}</td>
+                <td>${item.subject_name || ''}</td>
+                <td>${item.faculty_name || ''}</td>
+                <td>${item.room_number || ''}</td>
+                <td>${day}</td>
+                <td>${time} - ${endTime}</td>
+            </tr>`;
+    }).join('');
+
+    tbody.innerHTML = rows;
+}
+
+
+let selectedSlot = null;
+
+function onGridCellClick(day, time, cell) {
+    if (!currentSectionId) {
+        return;
+    }
+
+    // Highlight selected cell
+    document.querySelectorAll('.grid-cell.selected').forEach(el => el.classList.remove('selected'));
+    cell.classList.add('selected');
+
+    selectedSlot = { day, time, endTime: incrementHour(time) };
+}
+
+function incrementHour(time) {
+    const parts = time.split(':');
+    if (parts.length < 2) return time;
+    let h = parseInt(parts[0], 10);
+    const m = parts[1];
+    if (isNaN(h)) return time;
+    h = (h + 1) % 24;
+    return `${h.toString().padStart(2,'0')}:${m}`;
+}
+
+function assignSchedule(payload) {
+    const form = new FormData();
+    form.append('action', 'assignSchedule');
+    Object.entries(payload).forEach(([k,v]) => form.append(k, v));
+
+    return fetch(API_URL, { method: 'POST', body: form })
+        .then(res => res.json())
+        .catch(() => ({ success: false, message: 'Could not save schedule.' }));
+}
+
+function updateSectionSchedule(payload) {
+    const form = new FormData();
+    form.append('action', 'updateSectionSchedule');
+    Object.entries(payload).forEach(([k,v]) => form.append(k, v));
+
+    return fetch(API_URL, { method: 'POST', body: form })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.success) {
+                return true;
+            }
+            return false;
+        })
+        .catch(() => false);
+}
+
+function refreshGrid() {
+    // Keep the current schedule entries in the grid (if any) without fetching.
+    // This avoids auto-populating based on previously saved data.
+    buildEmptyGrid();
+    applyScheduleMap();
+}
+
+function saveSchedule() {
+    if (!currentSectionId || !selectedSlot) {
+        UIkit.notification({message: 'Please select a section and a time slot first.', status: 'warning'});
+        return;
+    }
+
+    const secSelect = document.getElementById('sectionSelect');
+    const opt = secSelect && secSelect.selectedOptions && secSelect.selectedOptions[0];
+    const selectedSection = opt && opt.dataset && opt.dataset.json
+        ? JSON.parse(opt.dataset.json)
+        : currentSectionInfo;
+
+    if (!selectedSection || !selectedSection.section_id) {
+        UIkit.notification({message: 'Please select a valid section.', status: 'warning'});
+        return;
+    }
+
+    currentSectionId = parseInt(selectedSection.section_id, 10);
+    currentSectionInfo = selectedSection;
+
+    const { day, time, endTime } = selectedSlot;
+    let subjectName = selectedSection.selected_subject || selectedSection.subject_name || '';
+    const roomValue = selectedSection.room_number || '';
+    const teacherValue = selectedSection.faculty_name || '';
+
+    // Fallback: some section entries may not include the subject name in API results.
+    // In that case, attempt to infer it from the dropdown label.
+    if (!subjectName) {
+        const secSelect = document.getElementById('sectionSelect');
+        const opt = secSelect && secSelect.selectedOptions && secSelect.selectedOptions[0];
+        if (opt) {
+            const parts = opt.textContent.split(' — ');
+            if (parts.length > 1) {
+                subjectName = parts[1].trim();
+            }
+        }
+    }
+
+    assignSchedule({
+        section_id: currentSectionId,
+        subject_id: selectedSection.subject_id || '',
+        schedule_days: day,
+        time_start: time,
+        time_end: endTime,
+        subject_name: subjectName,
+        room_number: roomValue,
+        faculty_name: teacherValue
+    }).then(data => {
+        if (data && data.success) {
+            loadScheduleForSection(currentSectionId);
+            selectedSlot = null;
+            document.querySelectorAll('.grid-cell.selected').forEach(el => el.classList.remove('selected'));
+            UIkit.notification({message: 'Schedule saved successfully.', status: 'success'});
+
+            // If the student timetable view is available, refresh it so the new schedule appears.
+            if (typeof loadStudentTimetable === 'function') {
+                loadStudentTimetable();
+            }
+        } else {
+            UIkit.notification({message: (data && data.message) || 'Could not save schedule.', status: 'danger'});
+        }
+    });
+}
+
+// init
+window.onload = init;
+</script>
+</body>
+</html>

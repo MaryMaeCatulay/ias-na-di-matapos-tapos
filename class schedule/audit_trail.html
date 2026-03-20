@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Audit Trail — SchedPro</title>
+<link rel="stylesheet" href="assets/uikit/css/uikit.min.css">
+<link rel="stylesheet" href="assets/custom.css">
+<style>
+.audit-table th, .audit-table td {
+    font-size: 0.92rem;
+    padding: 8px 12px;
+    text-align: left;
+}
+.audit-table th {
+    background: var(--sidebar-hover);
+    font-weight: 700;
+}
+.audit-table tr:hover {
+    background: var(--sidebar-hover);
+}
+.audit-table td {
+    color: var(--text-secondary);
+}
+.audit-search {
+    margin-bottom: 18px;
+    display: flex;
+    gap: 12px;
+}
+.audit-search input {
+    width: 220px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 0.92rem;
+}
+.audit-search select {
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 0.92rem;
+}
+</style>
+</head>
+<body>
+<div class="mn-inner" style="padding:32px 32px 0 32px">
+    <h3 style="margin-bottom:18px">Audit Trail</h3>
+    <div class="audit-search">
+        <input type="text" id="auditSearch" placeholder="Search logs...">
+        <select id="auditModuleFilter">
+            <option value="">All Modules</option>
+            <option value="Section Creation">Section Creation</option>
+            <option value="Class Timetable">Class Timetable</option>
+            <option value="Room Assignment">Room Assignment</option>
+            <option value="Teacher Loading">Teacher Loading</option>
+            <option value="Conflict Detection">Conflict Detection</option>
+        </select>
+        <button class="uk-button uk-button-primary" onclick="loadAuditTrail()">Search</button>
+    </div>
+    <div id="auditTableArea">
+        <table class="uk-table audit-table">
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Module</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="auditTableBody">
+                <tr><td colspan="5" class="uk-text-center uk-text-muted" style="padding:24px">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script src="assets/uikit/js/uikit.min.js"></script>
+<script>
+function loadAuditTrail() {
+    const search = document.getElementById('auditSearch').value.trim();
+    const module = document.getElementById('auditModuleFilter').value;
+    fetch('api_audit_trail.php?search=' + encodeURIComponent(search) + '&module=' + encodeURIComponent(module))
+        .then(res => res.json())
+        .then(data => {
+            const tbody = document.getElementById('auditTableBody');
+            if (!data.success || !data.data || data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="uk-text-center uk-text-muted" style="padding:24px">No logs found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            data.data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.created_at}</td>
+                    <td>${row.user}</td>
+                    <td>${row.action}</td>
+                    <td>${row.module}</td>
+                    <td>${row.details}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+}
+window.onload = loadAuditTrail;
+</script>
+</body>
+</html>
